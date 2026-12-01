@@ -1,11 +1,11 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import { AppFooter } from "@/components/layout/AppFooter";
 import { AppHeader } from "@/components/layout/AppHeader";
 import { FullPageStatus } from "@/components/layout/FullPageStatus";
 import { Button } from "@/components/ui/Button";
+import { replaceWithFreshPage } from "@/lib/navigation/full-page";
 import type { WardMembership } from "@/types/ward";
 import { useCurrentWard } from "../hooks/useCurrentWard";
 import { AccountMenu } from "./AccountMenu";
@@ -32,18 +32,17 @@ type WardShellProps = {
  * ou para o primeiro acesso quando necessário e mostra o cabeçalho.
  */
 export function WardShell({ children }: WardShellProps) {
-  const router = useRouter();
   const { state, retry } = useCurrentWard();
 
   useEffect(() => {
     if (state.status === "signedOut") {
-      router.replace("/auth/sign-in");
+      replaceWithFreshPage("/auth/sign-in");
     }
 
     if (state.status === "withoutWard") {
-      router.replace("/onboarding");
+      replaceWithFreshPage("/onboarding");
     }
-  }, [router, state.status]);
+  }, [state.status]);
 
   if (state.status === "error") {
     return (

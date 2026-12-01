@@ -1,9 +1,14 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { requestJson } from "@/lib/api/client";
+import { withTimeout } from "@/lib/async/timeout";
 import { authClient } from "@/lib/auth/client";
+import { AUTH_REQUEST_TIMEOUT_MS } from "@/lib/auth/request-timeout";
+import { replaceWithFreshPage } from "@/lib/navigation/full-page";
+
+const SESSION_CHECK_ERROR =
+  "Não foi possível verificar seu acesso agora. Recarregue a página em instantes.";
 
 type PendingInvitation = {
   id: string;
@@ -14,7 +19,6 @@ type PendingInvitation = {
  * e-mail do usuário e permite aceitá-lo ou criar uma nova ala.
  */
 export function useOnboarding() {
-  const router = useRouter();
   const [checking, setChecking] = useState(true);
   const [invitationId, setInvitationId] = useState("");
   const [pending, setPending] = useState(false);
@@ -23,16 +27,25 @@ export function useOnboarding() {
   useEffect(() => {
     let active = true;
 
+    /** `null` quando o serviço de autenticação falha ou não responde. */
+    async function readSession() {
+      try {
+        const session = await withTimeout(authClient.getSession(), AUTH_REQUEST_TIMEOUT_MS);
+
+        return session.error ? null : session;
+      } catch {
+        return null;
+      }
+    }
+
     async function loadInvitation() {
-      const session = await authClient.getSession();
+      const session = await readSession();
 
       // Falha do serviço de autenticação não significa sessão ausente:
       // mostra o erro em vez de mandar o usuário de volta ao login.
-      if (session.error) {
+      if (!session) {
         if (active) {
-          setError(
-            "Não foi possível verificar seu acesso agora. Recarregue a página em instantes.",
-          );
+          setError(SESSION_CHECK_ERROR);
           setChecking(false);
         }
 
@@ -40,7 +53,7 @@ export function useOnboarding() {
       }
 
       if (!session.data?.user) {
-        router.replace("/auth/sign-in");
+        replaceWithFreshPage("/auth/sign-in");
         return;
       }
 
@@ -59,7 +72,7 @@ export function useOnboarding() {
     return () => {
       active = false;
     };
-  }, [router]);
+  }, []);
 
   async function createWard(name: string) {
     setPending(true);
@@ -72,19 +85,16 @@ export function useOnboarding() {
     });
 
     if (result.ok) {
-      router.push("/");
+      replaceWithFreshPage("/");
       return;
     }
 
     if (result.status === 401) {
-      router.replace("/auth/sign-in");
+      replaceWithFreshPage("/auth/sign-in");
+      return;
     }
 
-    setError(
-      result.status === 401
-        ? "Sua sessão não está ativa. Entre novamente para criar a ala."
-        : result.error,
-    );
+    setError(result.error);
     setPending(false);
   }
 
@@ -99,7 +109,7 @@ export function useOnboarding() {
     });
 
     if (result.ok) {
-      router.push("/");
+      replaceWithFreshPage("/");
       return;
     }
 

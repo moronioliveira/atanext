@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
+import { withTimeout } from "@/lib/async/timeout";
 import { authClient } from "@/lib/auth/client";
+import { AUTH_REQUEST_TIMEOUT_MS } from "@/lib/auth/request-timeout";
+import { replaceWithFreshPage } from "@/lib/navigation/full-page";
 import { normalizeEmail } from "@/lib/ward";
 import { getSignUpErrorMessage, getThrownSignUpErrorMessage, PASSWORD_MIN_LENGTH } from "../errors";
 import styles from "./AuthForm.module.css";
@@ -26,7 +29,6 @@ async function ensureSession(email: string, password: string) {
 }
 
 export function SignUpForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const invitedEmail = normalizeEmail(searchParams.get("email") ?? "");
   const [name, setName] = useState("");
@@ -41,7 +43,10 @@ export function SignUpForm() {
     setError("");
 
     try {
-      const result = await authClient.signUp.email({ name, email, password });
+      const result = await withTimeout(
+        authClient.signUp.email({ name, email, password }),
+        AUTH_REQUEST_TIMEOUT_MS,
+      );
 
       if (result.error) {
         setError(getSignUpErrorMessage(result.error));
@@ -49,7 +54,7 @@ export function SignUpForm() {
         return;
       }
 
-      if (!(await ensureSession(email, password))) {
+      if (!(await withTimeout(ensureSession(email, password), AUTH_REQUEST_TIMEOUT_MS))) {
         setError(
           "A conta foi criada, mas não foi possível iniciar a sessão. Entre pela tela de login.",
         );
@@ -57,8 +62,7 @@ export function SignUpForm() {
         return;
       }
 
-      router.push("/onboarding");
-      router.refresh();
+      replaceWithFreshPage("/onboarding");
     } catch (error) {
       setError(getThrownSignUpErrorMessage(error));
       setPending(false);
