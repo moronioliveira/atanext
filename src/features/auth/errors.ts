@@ -24,9 +24,6 @@ export const AUTH_TIMEOUT_ERROR =
   "A autenticação está demorando para responder. Aguarde alguns instantes e tente novamente.";
 export const PASSWORD_MIN_LENGTH = 8;
 
-/** Tempo máximo de espera pelo serviço de autenticação ao entrar. */
-export const AUTH_REQUEST_TIMEOUT_MS = 20_000;
-
 /**
  * Traduz o erro do login. Falhas do serviço (5xx, sem status ou excesso de
  * tentativas) não culpam o e-mail e a senha digitados.

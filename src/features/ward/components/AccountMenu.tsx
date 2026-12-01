@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
+import { Alert } from "@/components/ui/Alert";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Icon } from "@/components/ui/Icon";
 import { getWardRoleLabel } from "@/lib/ward";
@@ -106,6 +107,7 @@ export function AccountMenu({ ward }: AccountMenuProps) {
             <Icon name="logOut" size={16} />
             Sair da conta
           </button>
+          {actions.signOutError && <Alert tone="error">{actions.signOutError}</Alert>}
         </div>
       )}
 

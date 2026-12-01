@@ -1,15 +1,19 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { requestJson } from "@/lib/api/client";
+import { withTimeout } from "@/lib/async/timeout";
 import { authClient } from "@/lib/auth/client";
+import { AUTH_REQUEST_TIMEOUT_MS } from "@/lib/auth/request-timeout";
+import { replaceWithFreshPage } from "@/lib/navigation/full-page";
+
+const SIGN_OUT_ERROR = "Não foi possível sair da conta. Tente novamente.";
 
 /** Ações da conta: sair da ala, excluir a ala (líder) e encerrar a sessão. */
 export function useWardAccountActions() {
-  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [signOutError, setSignOutError] = useState("");
 
   async function runWardDeletion(body: Record<string, string>, fallbackError: string) {
     setPending(true);
@@ -23,7 +27,7 @@ export function useWardAccountActions() {
       return;
     }
 
-    router.push("/onboarding");
+    replaceWithFreshPage("/onboarding");
   }
 
   function leaveWard() {
@@ -36,13 +40,26 @@ export function useWardAccountActions() {
 
   async function signOut() {
     setPending(true);
-    await authClient.signOut();
-    router.push("/auth/sign-in");
+    setSignOutError("");
+
+    try {
+      const result = await withTimeout(authClient.signOut(), AUTH_REQUEST_TIMEOUT_MS);
+
+      if (!result.error) {
+        replaceWithFreshPage("/auth/sign-in");
+        return;
+      }
+    } catch {
+      // Falha de rede ou tempo esgotado: mostra o mesmo erro abaixo.
+    }
+
+    setSignOutError(SIGN_OUT_ERROR);
+    setPending(false);
   }
 
   function clearError() {
     setError("");
   }
 
-  return { pending, error, clearError, leaveWard, deleteWard, signOut };
+  return { pending, error, signOutError, clearError, leaveWard, deleteWard, signOut };
 }

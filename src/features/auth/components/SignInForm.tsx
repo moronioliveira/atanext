@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { AuthLayout } from "@/components/layout/AuthLayout";
 import { Alert } from "@/components/ui/Alert";
@@ -9,16 +8,12 @@ import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { withTimeout } from "@/lib/async/timeout";
 import { authClient } from "@/lib/auth/client";
-import {
-  AUTH_REQUEST_TIMEOUT_MS,
-  getSignInErrorMessage,
-  getThrownSignInErrorMessage,
-  PASSWORD_MIN_LENGTH,
-} from "../errors";
+import { AUTH_REQUEST_TIMEOUT_MS } from "@/lib/auth/request-timeout";
+import { replaceWithFreshPage } from "@/lib/navigation/full-page";
+import { getSignInErrorMessage, getThrownSignInErrorMessage, PASSWORD_MIN_LENGTH } from "../errors";
 import styles from "./AuthForm.module.css";
 
 export function SignInForm() {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -41,8 +36,7 @@ export function SignInForm() {
         return;
       }
 
-      router.push("/");
-      router.refresh();
+      replaceWithFreshPage("/");
     } catch (error) {
       setError(getThrownSignInErrorMessage(error));
       setPending(false);
