@@ -1,5 +1,7 @@
 # Atas+
 
+> 🔗 **Sistema no ar:** https://atanext.vercel.app
+
 Aplicativo para as alas planejarem os cinco domingos do mês, manterem a lista de membros e
 gerarem a ata de cada reunião pronta para impressão em uma folha A4.
 
