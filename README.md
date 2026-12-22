@@ -1,5 +1,8 @@
 # Atas+
 
+> **Em produção, 6 usuários reais.** Facilitou e aumentou a produtividade de cada equipe que usa o app: planejamento e ata pronta sem retrabalho manual.
+
+
 > 🔗 **Sistema no ar:** https://atanext.vercel.app
 
 ![Tela de entrada do Atas+](docs/screenshot.jpg)
