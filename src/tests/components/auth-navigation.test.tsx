@@ -6,6 +6,8 @@
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ForgotPasswordForm } from "@/features/auth/components/ForgotPasswordForm";
+import { ResetPasswordForm } from "@/features/auth/components/ResetPasswordForm";
 import { SignInForm } from "@/features/auth/components/SignInForm";
 import { SignUpForm } from "@/features/auth/components/SignUpForm";
 import { WardShell } from "@/features/ward/components/WardShell";
@@ -17,8 +19,11 @@ const mocks = vi.hoisted(() => ({
   requestJson: vi.fn(),
   signInEmail: vi.fn(),
   signUpEmail: vi.fn(),
+  requestPasswordReset: vi.fn(),
+  resetPassword: vi.fn(),
   signOut: vi.fn(),
   getSession: vi.fn(),
+  searchParams: "",
 }));
 
 vi.mock("@/lib/navigation/full-page", () => ({
@@ -31,13 +36,15 @@ vi.mock("@/lib/auth/client", () => ({
   authClient: {
     signIn: { email: mocks.signInEmail },
     signUp: { email: mocks.signUpEmail },
+    requestPasswordReset: mocks.requestPasswordReset,
+    resetPassword: mocks.resetPassword,
     signOut: mocks.signOut,
     getSession: mocks.getSession,
   },
 }));
 
 vi.mock("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(mocks.searchParams),
   usePathname: () => "/",
 }));
 
@@ -46,6 +53,7 @@ const SUCCESS = { data: {}, error: null };
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mocks.searchParams = "";
 });
 
 describe("entrar e cadastrar", () => {
@@ -93,6 +101,74 @@ describe("entrar e cadastrar", () => {
     await user.click(screen.getByRole("button", { name: "Criar conta" }));
 
     await waitFor(() => expect(mocks.replaceWithFreshPage).toHaveBeenCalledWith("/onboarding"));
+  });
+
+  it("solicita recuperação sem revelar se o e-mail está cadastrado", async () => {
+    mocks.requestPasswordReset.mockResolvedValue(SUCCESS);
+    render(<ForgotPasswordForm />);
+
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText(/e-mail/i), "pessoa@example.test");
+    await user.click(screen.getByRole("button", { name: "Enviar link de recuperação" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "Se houver uma conta com esse e-mail",
+    );
+    expect(mocks.requestPasswordReset).toHaveBeenCalledWith({
+      email: "pessoa@example.test",
+      redirectTo: `${window.location.origin}/auth/reset-password`,
+    });
+  });
+
+  it("preserva o e-mail e mostra erro quando não consegue solicitar a recuperação", async () => {
+    mocks.requestPasswordReset.mockResolvedValue({
+      data: null,
+      error: { status: 503 },
+    });
+    render(<ForgotPasswordForm />);
+
+    const user = userEvent.setup();
+    const email = screen.getByLabelText(/e-mail/i);
+    await user.type(email, "pessoa@example.test");
+    await user.click(screen.getByRole("button", { name: "Enviar link de recuperação" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível conectar à autenticação",
+    );
+    expect(email).toHaveValue("pessoa@example.test");
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
+  });
+
+  it("redefine a senha usando o token e exige confirmação igual", async () => {
+    mocks.searchParams = "token=token-de-teste";
+    mocks.resetPassword.mockResolvedValue(SUCCESS);
+    render(<ResetPasswordForm />);
+
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Nova senha"), "senha-nova-segura");
+    await user.type(screen.getByLabelText("Confirme a nova senha"), "senha-diferente");
+    await user.click(screen.getByRole("button", { name: "Salvar nova senha" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("As senhas não coincidem.");
+    expect(mocks.resetPassword).not.toHaveBeenCalled();
+
+    await user.clear(screen.getByLabelText("Confirme a nova senha"));
+    await user.type(screen.getByLabelText("Confirme a nova senha"), "senha-nova-segura");
+    await user.click(screen.getByRole("button", { name: "Salvar nova senha" }));
+
+    expect(await screen.findByRole("status")).toHaveTextContent("A senha foi alterada");
+    expect(mocks.resetPassword).toHaveBeenCalledWith({
+      newPassword: "senha-nova-segura",
+      token: "token-de-teste",
+    });
+  });
+
+  it("não tenta redefinir a senha sem token", () => {
+    render(<ResetPasswordForm />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("link de recuperação é inválido");
+    expect(screen.getByRole("button", { name: "Salvar nova senha" })).toBeDisabled();
+    expect(mocks.resetPassword).not.toHaveBeenCalled();
   });
 });
 

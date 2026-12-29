@@ -23,6 +23,10 @@ export const AUTH_CONNECTION_ERROR = "Não foi possível conectar à autenticaç
 export const AUTH_TIMEOUT_ERROR =
   "A autenticação está demorando para responder. Aguarde alguns instantes e tente novamente.";
 export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_RECOVERY_ERROR =
+  "Não foi possível solicitar a recuperação agora. Tente novamente em alguns instantes.";
+export const PASSWORD_RESET_ERROR =
+  "Não foi possível redefinir a senha. Solicite um novo link e tente novamente.";
 
 /**
  * Traduz o erro do login. Falhas do serviço (5xx, sem status ou excesso de
@@ -50,6 +54,47 @@ export function getThrownSignInErrorMessage(error: unknown) {
   const httpError = readThrownAuthError(error);
 
   return httpError ? getSignInErrorMessage(httpError) : AUTH_CONNECTION_ERROR;
+}
+
+/** Não indica se o e-mail informado pertence a uma conta. */
+export function getPasswordRecoveryErrorMessage(error: AuthError) {
+  const status = error.status;
+
+  if (status === undefined || status === 0 || status === 429 || status >= 500) {
+    return AUTH_CONNECTION_ERROR;
+  }
+
+  return PASSWORD_RECOVERY_ERROR;
+}
+
+export function getThrownPasswordRecoveryErrorMessage(error: unknown) {
+  if (error instanceof Error && error.name === "TimeoutError") {
+    return AUTH_TIMEOUT_ERROR;
+  }
+
+  const httpError = readThrownAuthError(error);
+
+  return httpError ? getPasswordRecoveryErrorMessage(httpError) : AUTH_CONNECTION_ERROR;
+}
+
+export function getPasswordResetErrorMessage(error: AuthError) {
+  const status = error.status;
+
+  if (status === undefined || status === 0 || status === 429 || status >= 500) {
+    return AUTH_CONNECTION_ERROR;
+  }
+
+  return PASSWORD_RESET_ERROR;
+}
+
+export function getThrownPasswordResetErrorMessage(error: unknown) {
+  if (error instanceof Error && error.name === "TimeoutError") {
+    return AUTH_TIMEOUT_ERROR;
+  }
+
+  const httpError = readThrownAuthError(error);
+
+  return httpError ? getPasswordResetErrorMessage(httpError) : AUTH_CONNECTION_ERROR;
 }
 
 /** Traduz um erro lançado durante o cadastro, como 422 para e-mail já cadastrado. */
