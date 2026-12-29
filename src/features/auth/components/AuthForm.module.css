@@ -2,3 +2,10 @@
   display: grid;
   gap: var(--space-4);
 }
+
+.forgotPasswordLink {
+  justify-self: end;
+  color: var(--blue);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}

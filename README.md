@@ -115,9 +115,12 @@ src/
 
 **Acesso.** O primeiro cadastro cria a ala e atribui o papel de líder. Em "Ala e membros", o líder
 convida administradores pelo e-mail e envia o link de cadastro exibido na tela; a pessoa cria a
-própria senha com o e-mail convidado e aceita o convite no primeiro acesso. O líder pode desvincular
-administradores (o histórico é preservado), excluir registros desvinculados e excluir a ala
-digitando o nome exato. Administradores podem sair da ala pelo menu da conta.
+própria senha com o e-mail convidado e aceita o convite no primeiro acesso. Se o e-mail já estiver
+cadastrado ou a pessoa esquecer a senha, use "Esqueci minha senha" na tela de login para receber um
+link de redefinição. O Neon Auth precisa estar com autenticação por e-mail habilitada; os links de
+redefinição expiram em uma hora. O líder pode desvincular administradores (o histórico é preservado),
+excluir registros desvinculados e excluir a ala digitando o nome exato. Administradores podem sair
+da ala pelo menu da conta.
 
 **Planejamento.** A tela abre no próximo domingo do calendário. Cada domingo mostra quantos campos
 estão preenchidos; o painel lateral indica se há alterações não salvas e concentra as ações de

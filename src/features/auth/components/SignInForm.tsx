@@ -72,6 +72,9 @@ export function SignInForm() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
+        <Link className={styles.forgotPasswordLink} href="/auth/forgot-password">
+          Esqueceu sua senha?
+        </Link>
         {error && <Alert tone="error">{error}</Alert>}
         <Button type="submit" fullWidth loading={pending}>
           Entrar
